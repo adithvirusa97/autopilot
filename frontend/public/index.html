@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoPilot — Automation Testing</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090b0f;--surface:#10131a;--s2:#161b25;--s3:#1c2230;
+  --border:#202736;--bhi:#2a3448;
+  --accent:#00e5ff;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#a78bfa;
+  --text:#dde4f0;--dim:#8899b4;--muted:#4e5f7a;
+  --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);display:flex;flex-direction:column;min-height:100vh}
+/* scanlines */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,229,255,.008) 3px,rgba(0,229,255,.008) 4px);pointer-events:none;z-index:9999}
+
+/* ── HEADER ─────────────────────────────────────── */
+header{display:flex;align-items:center;justify-content:space-between;padding:13px 28px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{width:32px;height:32px;background:var(--accent);border-radius:7px;display:grid;place-items:center;font-size:15px;color:#000;font-weight:900;flex-shrink:0}
+.logo-name{font-weight:800;font-size:17px;letter-spacing:-.4px;color:var(--text)}
+.logo-name b{color:var(--accent)}
+.hdr-pill{display:flex;align-items:center;gap:7px;padding:5px 12px;background:var(--s2);border:1px solid var(--border);border-radius:20px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.dot.on{background:var(--green);box-shadow:0 0 6px rgba(16,185,129,.5);animation:glow 2s infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.4)}50%{box-shadow:0 0 0 5px rgba(16,185,129,0)}}
+
+/* ── NAV ─────────────────────────────────────────── */
+nav{display:flex;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--border)}
+.tab{padding:11px 18px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;user-select:none}
+.tab:hover{color:var(--dim)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── LAYOUT ──────────────────────────────────────── */
+.main{flex:1}
+.panel{padding:24px 28px;display:none}
+.panel.on{display:block}
+.section-title{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;transition:border-color .15s}
+.card:hover{border-color:var(--bhi)}
+
+/* ── FORM ────────────────────────────────────────── */
+.fl{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
+.fi,.fs{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:9px 11px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:.15s}
+.fi:focus,.fs:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.07)}
+.fs option{background:var(--s2)}
+.fg{margin-bottom:13px}
+
+/* ── BUTTONS ─────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:6px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:1px solid transparent;transition:.15s;font-weight:700;white-space:nowrap}
+.bp{background:var(--accent);color:#000;border-color:var(--accent)}
+.bp:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.bg{background:transparent;color:var(--dim);border-color:var(--border)}
+.bg:hover{border-color:var(--bhi);color:var(--text)}
+.bd{background:transparent;color:var(--red);border-color:rgba(239,68,68,.25)}
+.bd:hover{background:rgba(239,68,68,.08)}
+.br{background:var(--green);color:#000;border-color:var(--green)}
+.br:hover{filter:brightness(1.1)}
+.bs{padding:5px 11px;font-size:10px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;filter:none!important}
+
+/* ── TEST LIST ───────────────────────────────────── */
+.test-list{display:flex;flex-direction:column;gap:9px}
+.test-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:.15s}
+.test-item:hover{border-color:var(--accent);background:var(--s2)}
+.ti-name{font-weight:700;font-size:14px;flex:1}
+.ti-url{font-family:var(--mono);font-size:11px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-cnt{font-family:var(--mono);font-size:11px;color:var(--accent);white-space:nowrap}
+
+/* ── ACTION BUILDER ──────────────────────────────── */
+.act-list{display:flex;flex-direction:column;gap:9px}
+.act-row{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;display:grid;grid-template-columns:130px 1fr 1fr auto;gap:10px;align-items:start;position:relative;transition:.15s}
+.act-row:hover{border-color:var(--bhi)}
+.act-num{position:absolute;top:-8px;left:10px;background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-size:9px;font-weight:700;text-transform:uppercase;margin-top:5px}
+.b-scroll{background:rgba(167,139,250,.1);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.b-fill_text{background:rgba(0,229,255,.07);color:var(--accent);border:1px solid rgba(0,229,255,.15)}
+.b-select{background:rgba(245,158,11,.07);color:var(--yellow);border:1px solid rgba(245,158,11,.15)}
+.b-sleep{background:rgba(78,95,122,.15);color:var(--dim);border:1px solid rgba(78,95,122,.3)}
+.b-click{background:rgba(16,185,129,.07);color:var(--green);border:1px solid rgba(16,185,129,.15)}
+.b-navigate{background:rgba(239,68,68,.07);color:var(--red);border:1px solid rgba(239,68,68,.15)}
+
+/* ── RESULTS ─────────────────────────────────────── */
+.stats-row{display:flex;gap:14px;margin-bottom:22px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;flex:1;text-align:center}
+.sv{font-size:24px;font-weight:800;font-family:var(--mono);display:block}
+.sl{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:3px}
+.c-cyan{color:var(--accent)}.c-green{color:var(--green)}.c-red{color:var(--red)}.c-yellow{color:var(--yellow)}
+.res-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:9px}
+.res-hdr{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;transition:.15s}
+.res-hdr:hover{background:var(--s2)}
+.res-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.res-dot.passed{background:var(--green);box-shadow:0 0 7px rgba(16,185,129,.5)}
+.res-dot.failed{background:var(--red);box-shadow:0 0 7px rgba(239,68,68,.5)}
+.res-name{font-weight:700;flex:1;font-size:14px}
+.res-meta{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;gap:14px;align-items:center}
+.tag{padding:2px 7px;border-radius:4px;font-family:var(--mono);font-size:9px;font-weight:700;text-transform:uppercase}
+.tag-pass{background:rgba(16,185,129,.12);color:var(--green)}
+.tag-fail{background:rgba(239,68,68,.12);color:var(--red)}
+.prog{height:3px;background:var(--border);margin:0 18px 0}
+.prog-fill{height:100%;border-radius:2px}
+.res-steps{display:none;flex-direction:column;gap:5px;padding:10px 18px 14px}
+.res-steps.open{display:flex}
+.rs{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:var(--bg);border-radius:6px;border-left:3px solid transparent;font-family:var(--mono);font-size:11px}
+.rs.pass{border-left-color:var(--green)}
+.rs.fail{border-left-color:var(--red)}
+.rs.skip{border-left-color:var(--muted)}
+.rs-lbl{font-weight:700;flex:1}
+.rs-msg{color:var(--muted)}
+.rs-dur{color:var(--muted);white-space:nowrap}
+
+/* ─────────────────────────────────────────────────────────────────
+   LIVE RUN CONSOLE (modal overlay)
+───────────────────────────────────────────────────────────────── */
+#run-overlay{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;
+}
+#run-overlay.open{display:flex}
+
+.run-modal {
+  background: var(--surface);
+  border: 1px solid var(--bhi);
+  border-radius: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* modal title bar */
+.rm-bar{
+  display:flex;align-items:center;gap:12px;
+  padding:15px 20px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.rm-title{font-weight:800;font-size:15px;flex:1}
+.rm-sub{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.rm-close{cursor:pointer;color:var(--muted);font-size:18px;padding:2px 8px;border-radius:4px;transition:.15s}
+.rm-close:hover{color:var(--text);background:var(--s3)}
+
+/* ── BROWSER ADDRESS BAR ─────── */
+.browser-bar{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 18px;background:var(--s2);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.browser-dots{display:flex;gap:6px}
+.browser-dot{width:11px;height:11px;border-radius:50%}
+.bd-red{background:#ff5f57}.bd-yellow{background:#febc2e}.bd-green{background:#28c840}
+
+/* the URL input that acts like a browser address bar */
+.url-wrap{flex:1;position:relative;display:flex;align-items:center}
+.url-bar{
+  width:100%;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:7px 36px 7px 16px;
+  color:var(--text);
+  font-family:var(--mono);font-size:12px;
+  outline:none;
+  transition:.25s;
+  cursor:default;
+}
+/* states driven by JS */
+.url-bar.idle{}
+.url-bar.loading{
+  border-color:var(--yellow);
+  box-shadow:0 0 0 3px rgba(245,158,11,.12);
+  animation:urlpulse 1.2s ease infinite;
+}
+.url-bar.ok{border-color:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.1)}
+.url-bar.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+@keyframes urlpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.25)}50%{box-shadow:0 0 0 5px rgba(245,158,11,0)}}
+.url-spinner{
+  position:absolute;right:12px;
+  width:12px;height:12px;
+  border:2px solid rgba(245,158,11,.15);
+  border-top-color:var(--yellow);
+  border-radius:50%;
+  animation:spin .7s linear infinite;
+  display:none;
+}
+.url-spinner.on{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.url-icon{position:absolute;right:12px;font-size:13px;display:none}
+.url-icon.on{display:block}
+
+/* manual control */
+.ctl-btn{font-family:var(--mono);font-size:11px;color:var(--dim);background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.ctl-btn:hover:not(:disabled){border-color:var(--bhi);color:var(--text)}
+.ctl-btn.on{color:#001418;background:var(--accent);border-color:var(--accent)}
+.ctl-btn:disabled{opacity:.4;cursor:not-allowed}
+#browser-frame.ctl{outline:2px solid var(--accent);outline-offset:-2px;cursor:crosshair}
+/* headless toggle */
+.headless-wrap{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--dim);flex-shrink:0;white-space:nowrap}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:20px;transition:.25s;cursor:pointer}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:var(--muted);border-radius:50%;transition:.25s}
+.toggle input:checked+.toggle-slider{background:rgba(0,229,255,.25);border:1px solid var(--accent)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);background:var(--accent)}
+
+/* ── PROGRESS ────────────────── */
+.rm-progress{padding:10px 18px 8px;flex-shrink:0}
+.rm-prog-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:5px}
+.rm-prog-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.rm-prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease;width:0}
+
+/* ── STEP CONSOLE ────────────── */
+.rm-console{
+  flex:1;overflow-y:auto;
+  padding:8px 18px 14px;
+  display:flex;flex-direction:column;gap:5px;
+  min-height:0;
+  font-family:var(--mono);font-size:12px;
+  scroll-behavior:smooth;
+}
+/* custom scrollbar */
+.rm-console::-webkit-scrollbar{width:5px}
+.rm-console::-webkit-scrollbar-track{background:transparent}
+.rm-console::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.step-line{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 12px;border-radius:7px;
+  border-left:3px solid transparent;
+  background:var(--bg);
+  animation:stepIn .18s ease;
+  transition:border-color .2s,background .2s;
+}
+@keyframes stepIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.step-line.running{border-left-color:var(--yellow);background:rgba(245,158,11,.04)}
+.step-line.pass   {border-left-color:var(--green) ;background:rgba(16,185,129,.04)}
+.step-line.fail   {border-left-color:var(--red)   ;background:rgba(239,68,68,.05)}
+.step-line.skip   {border-left-color:var(--muted) }
+.step-line.info   {border-left-color:var(--accent) ;background:rgba(0,229,255,.03)}
+
+.sl-num{color:var(--muted);width:20px;flex-shrink:0;margin-top:1px;text-align:right}
+.sl-ic {width:16px;flex-shrink:0;margin-top:1px}
+.sl-body{flex:1;min-width:0}
+.sl-lbl{font-weight:700;color:var(--text)}
+.sl-msg{color:var(--muted);margin-top:2px;font-size:11px;word-break:break-all}
+.sl-type{font-size:9px;padding:1px 5px;border-radius:3px;margin-left:7px;vertical-align:middle;opacity:.8}
+.sl-dur{color:var(--muted);font-size:10px;white-space:nowrap;margin-top:1px;flex-shrink:0}
+
+/* blinking cursor while running */
+.cursor{display:inline-block;width:8px;height:13px;background:var(--yellow);margin-left:4px;vertical-align:text-bottom;animation:blink .8s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── MODAL FOOTER ────────────── */
+.rm-footer{
+  display:flex;align-items:center;gap:16px;
+  padding:13px 18px;border-top:1px solid var(--border);
+  flex-shrink:0;background:var(--surface);
+}
+.rm-stats{display:flex;gap:22px;flex:1}
+.rm-stat{text-align:center}
+.rm-sv{font-family:var(--mono);font-size:20px;font-weight:800;display:block}
+.rm-sl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:2px}
+.run-badge{padding:7px 16px;border-radius:6px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.rb-run{background:rgba(245,158,11,.12);color:var(--yellow);border:1px solid rgba(245,158,11,.25);animation:blink .9s infinite}
+.rb-ok {background:rgba(16,185,129,.12);color:var(--green) ;border:1px solid rgba(16,185,129,.25)}
+.rb-err{background:rgba(239,68,68,.12) ;color:var(--red)   ;border:1px solid rgba(239,68,68,.25)}
+#rm-view-btn{display:none}
+
+/* ── MISC ────────────────────────────────────────── */
+.empty{text-align:center;padding:56px 20px;color:var(--muted);font-family:var(--mono);font-size:12px}
+.empty-icon{font-size:36px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mb{margin-bottom:16px}
+.mt{margin-top:16px}
+
+/* toasts */
+#toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:7px;z-index:10000}
+.toast{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:11px;max-width:300px;display:flex;align-items:center;gap:9px;animation:slideIn .2s ease}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error  {border-left:3px solid var(--red)}
+.toast.info   {border-left:3px solid var(--accent)}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+@media(max-width:700px){
+  .g2{grid-template-columns:1fr}
+  .act-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+  .stats-row{flex-wrap:wrap}
+  .res-meta{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    <div class="logo-name">Auto<b>Pilot</b></div>
+  </div>
+  <div class="hdr-pill">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">connecting…</span>
+  </div>
+</header>
+
+<!-- ── NAV ──────────────────────────── -->
+<nav>
+  <div class="tab on" data-tab="tests">Test Cases</div>
+  <div class="tab"    data-tab="builder">Builder</div>
+  <div class="tab"    data-tab="results">Results</div>
+</nav>
+
+<!-- ═══════════════ PANELS ════════════════ -->
+<div class="main">
+
+  <!-- TESTS -->
+  <div class="panel on" id="tab-tests">
+    <div class="section-title">All Tests</div>
+    <div class="row mb">
+      <button class="btn bp" onclick="showBuilder(null)">＋ New Test</button>
+      <button class="btn bg" onclick="loadTests()">↺ Refresh</button>
+    </div>
+    <div id="tests-list" class="test-list">
+      <div class="empty"><div class="empty-icon">📋</div>Loading…</div>
+    </div>
+  </div>
+
+  <!-- BUILDER -->
+  <div class="panel" id="tab-builder">
+    <div class="section-title" id="builder-title">New Test</div>
+    <div class="g2 mb">
+      <!-- meta card -->
+      <div class="card">
+        <div class="fg"><label class="fl">Test Name</label>
+          <input class="fi" id="tc-name" placeholder="e.g. Login Flow" autocomplete="off"></div>
+        <div class="fg"><label class="fl">Target URL</label>
+          <input class="fi" id="tc-url" placeholder="https://example.com" autocomplete="off"></div>
+        <div class="row mt">
+          <button class="btn bp" onclick="saveTestCase()">💾 Save</button>
+          <button class="btn bg" onclick="showTab('tests')">✕ Cancel</button>
+          <button class="btn br" id="run-btn" onclick="openRunModal()" style="margin-left:auto" disabled>▶ Run</button>
+        </div>
+      </div>
+      <!-- quick-add card -->
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em">Add Action</div>
+        <div class="row" style="flex-wrap:wrap;gap:7px">
+          <button class="btn bs bg" onclick="addAction('navigate')">→ Navigate</button>
+          <button class="btn bs bg" onclick="addAction('fill_text')">✎ Fill Text</button>
+          <button class="btn bs bg" onclick="addAction('select')">▾ Select</button>
+          <button class="btn bs bg" onclick="addAction('scroll')">↕ Scroll</button>
+          <button class="btn bs bg" onclick="addAction('click')">⊙ Click</button>
+          <button class="btn bs bg" onclick="addAction('sleep')">◴ Sleep</button>
+        </div>
+        <div id="action-count" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:auto">0 actions</div>
+      </div>
+    </div>
+    <div class="section-title">Actions</div>
+    <div id="actions-container" class="act-list">
+      <div class="empty" id="no-actions"><div class="empty-icon">🎯</div>Add actions above</div>
+    </div>
+    <input type="hidden" id="editing-id">
+  </div>
+
+  <!-- RESULTS -->
+  <div class="panel" id="tab-results">
+    <div class="section-title">Test Results</div>
+    <div class="stats-row">
+      <div class="sc"><span class="sv c-cyan"  id="s-total">0</span><div class="sl">Total</div></div>
+      <div class="sc"><span class="sv c-green" id="s-pass">0</span><div class="sl">Passed</div></div>
+      <div class="sc"><span class="sv c-red"   id="s-fail">0</span><div class="sl">Failed</div></div>
+      <div class="sc"><span class="sv c-yellow" id="s-rate">—</span><div class="sl">Pass Rate</div></div>
+    </div>
+    <div class="row mb">
+      <button class="btn bg" onclick="loadResults()">↺ Refresh</button>
+    </div>
+    <div id="results-list">
+      <div class="empty"><div class="empty-icon">📊</div>No results yet</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════════════════════════
+     LIVE RUN OVERLAY / CONSOLE
+═══════════════════════════════════════════════════════════════ -->
+<div id="run-overlay">
+  <div class="run-modal">
+
+    <!-- title bar -->
+    <div class="rm-bar">
+      <span style="font-size:18px">⚡</span>
+      <div class="rm-title" id="rm-title">Running…</div>
+      <div class="rm-sub" id="rm-sub"></div>
+      <span class="rm-close" onclick="closeRunModal()">✕</span>
+    </div>
+
+    <!-- browser address bar -->
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot bd-red"></div>
+        <div class="browser-dot bd-yellow"></div>
+        <div class="browser-dot bd-green"></div>
+      </div>
+
+      <div class="url-wrap">
+        <!--
+          This input IS the visible "is visible on browser" indicator.
+          - While loading  → yellow pulse + spinner
+          - After pass     → green glow
+          - After fail     → red glow
+          - Updates in real time as navigate actions change the URL
+        -->
+        <input class="url-bar idle" id="url-bar" readonly value="" placeholder="https://…" title="Current page URL">
+        <div   class="url-spinner"  id="url-spinner"></div>
+        <span  class="url-icon"     id="url-icon"></span>
+      </div>
+
+      <button type="button" class="ctl-btn" id="control-btn" disabled
+              title="Click, scroll and type inside the live browser">🖱 Take control</button>
+
+    </div>
+
+    <!-- progress bar -->
+    <div class="rm-progress">
+      <div class="rm-prog-labels">
+        <span id="rm-prog-txt">Waiting…</span>
+        <span id="rm-prog-pct">0 %</span>
+      </div>
+      <div class="rm-prog-bar"><div class="rm-prog-fill" id="rm-prog-fill"></div></div>
+    </div>
+
+    <!-- step console -->
+    <div style="display:flex;flex:1;min-height:0;overflow:hidden">
+
+  <!-- LEFT: live browser -->
+  <div style="flex:1;border-right:1px solid var(--border);background:#000">
+    <img
+      id="browser-frame"
+      alt=""
+      tabindex="0"
+      draggable="false"
+      style="width:100%;height:100%;object-fit:contain;background:#000;display:block"
+    >
+  </div>
+
+  <!-- RIGHT: logs -->
+  <div
+    class="rm-console"
+    id="rm-console"
+    style="width:360px;flex:none"
+  ></div>
+
+</div>
+
+    <!-- footer -->
+    <div class="rm-footer">
+      <div class="rm-stats">
+        <div class="rm-stat"><span class="rm-sv c-green" id="rm-pass">0</span><div class="rm-sl">Passed</div></div>
+        <div class="rm-stat"><span class="rm-sv c-red"   id="rm-fail">0</span><div class="rm-sl">Failed</div></div>
+        <div class="rm-stat"><span class="rm-sv"  style="color:var(--muted)" id="rm-dur">—</span><div class="rm-sl">Duration</div></div>
+      </div>
+      <div class="run-badge rb-run" id="rm-badge">Running</div>
+      <button class="btn bg" id="rm-view-btn" onclick="showTab('results');closeRunModal()">View Results →</button>
+    </div>
+
+  </div><!-- /run-modal -->
+</div><!-- /run-overlay -->
+
+<div id="toasts"></div>
+
+<!-- ═══════════════ SCRIPT ════════════════ -->
+<script>
+/* ── state ── */
+let editingId  = null;
+let actions    = [];
+let tests      = [];
+let activeSSE  = null;
+
+/* ── tabs ── */
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab')  .forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  document.querySelector(`[data-tab="${name}"]`).classList.add('on');
+  if(name==='results') loadResults();
+  if(name==='tests')   loadTests();
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
+
+
+/* ── health ── */
+async function ping(){
+  try{
+    const d=await(await fetch('/health')).json();
+    const ok=d.backend?.status==='ok';
+    document.getElementById('status-dot').className='dot '+(ok?'on':'');
+    document.getElementById('status-text').textContent=ok?'backend online':'backend offline';
+  }catch{ document.getElementById('status-text').textContent='unreachable'; }
+}
+ping(); setInterval(ping,12000);
+
+/* ── toast ── */
+function toast(msg,type='info'){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const ic={success:'✓',error:'✗',info:'→'};
+  el.innerHTML=`<span style="color:${type==='success'?'var(--green)':type==='error'?'var(--red)':'var(--accent)'}">${ic[type]}</span>${msg}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(),3800);
+}
+
+/* ── api ── */
+async function api(method,path,body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  if(r.status===204) return null;
+  return r.json();
+}
+
+/* ── tests tab ── */
+async function loadTests(){
+  const el=document.getElementById('tests-list');
+  try{
+    tests=await api('GET','/api/tests')||[];
+    tests.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    if(!tests.length){el.innerHTML='<div class="empty"><div class="empty-icon">📋</div>No tests yet — create one!</div>';return;}
+    el.innerHTML=tests.map(tc=>`
+      <div class="test-item" onclick="showBuilder('${tc.id}')">
+        <div><div class="ti-name">${esc(tc.name)}</div><div class="ti-url">${esc(tc.url)}</div></div>
+        <div class="ti-cnt">${tc.actions?.length||0} actions</div>
+        <div class="row" style="gap:7px">
+          <button class="btn bs br" onclick="event.stopPropagation();quickRun('${tc.id}')">▶ Run</button>
+          <button class="btn bs bd" onclick="event.stopPropagation();delTest('${tc.id}')">✕</button>
+        </div>
+      </div>`).join('');
+  }catch{el.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>Failed to load</div>';}
+}
+async function delTest(id){
+  if(!confirm('Delete this test?'))return;
+  try{await api('DELETE',`/api/tests/${id}`);toast('Deleted','success');loadTests();}
+  catch{toast('Delete failed','error');}
+}
+
+/* ── builder ── */
+function showBuilder(id){
+  editingId=id; actions=[];
+  document.getElementById('editing-id').value=id||'';
+  document.getElementById('run-btn').disabled=!id;
+  if(id){
+    const tc=tests.find(t=>t.id===id);
+    if(tc){
+      document.getElementById('tc-name').value=tc.name;
+      document.getElementById('tc-url').value=tc.url;
+      document.getElementById('builder-title').textContent='Edit: '+tc.name;
+      actions=JSON.parse(JSON.stringify(tc.actions||[]));
+    }
+  }else{
+    document.getElementById('tc-name').value='';
+    document.getElementById('tc-url').value='';
+    document.getElementById('builder-title').textContent='New Test';
+  }
+  renderActions(); showTab('builder');
+}
+function addAction(type){
+  const defs={
+    navigate:{label:'Navigate',value:'',selector:'',duration:0},
+    fill_text:{label:'Fill Text',selector:'email',value:'user@example.com',duration:0},
+    select:{label:'Select Option',selector:'role',value:'admin',duration:0},
+    scroll:{label:'Scroll Page',selector:'',value:'',duration:500},
+    click:{label:'Click Element',selector:'button[type="submit"]',value:'',duration:0},
+    sleep:{label:'Wait',selector:'',value:'',duration:1000},
+  };
+  actions.push({id:'local-'+Date.now(),type,...defs[type]});
+  renderActions();
+}
+function removeAction(i){actions.splice(i,1);renderActions();}
+function upd(i,f,v){actions[i][f]=f==='duration'?parseInt(v)||0:v;syncCount();}
+function changeType(i,t){
+  const lb={navigate:'Navigate',fill_text:'Fill Text',select:'Select Option',scroll:'Scroll Page',click:'Click Element',sleep:'Wait'};
+  actions[i]={...actions[i],type:t,label:lb[t]};
+  if(t==='sleep')  actions[i].duration=1000;
+  if(t==='scroll') actions[i].duration=500;
+  renderActions();
+}
+function syncCount(){document.getElementById('action-count').textContent=`${actions.length} action${actions.length!==1?'s':''}`;}
+function fld(lbl,inp){return `<div class="fg" style="margin:0"><label class="fl">${lbl}</label>${inp}</div>`;}
+function renderActions(){
+  const c=document.getElementById('actions-container');
+  if(!actions.length){c.innerHTML='<div class="empty" id="no-actions"><div class="empty-icon">🎯</div>Add actions above</div>';syncCount();return;}
+  const ic={scroll:'↕',fill_text:'✎',select:'▾',sleep:'◴',click:'⊙',navigate:'→'};
+  c.innerHTML=actions.map((a,i)=>{
+    let f1='',f2='';
+    switch(a.type){
+      case 'fill_text':
+        f1=fld('Field (id / name / class / CSS)',`<input class="fi" value="${esc(a.selector)}" placeholder="email · name=email · class=field · #email" title="Bare word = id, name or class. Or prefix: id= / name= / class=. Or any CSS selector (#id, .class, input[name=q])" oninput="upd(${i},'selector',this.value)">`);
+        f2=fld('Text Value',`<input class="fi" value="${esc(a.value)}" placeholder="text to type" oninput="upd(${i},'value',this.value)">`);
+        break;
+      case 'select':
+        f1=fld('Field (id / name / class / CSS)',`<input class="fi" value="${esc(a.selector)}" placeholder="role · name=role · class=role-select · #role" title="Bare word = id, name or class. Or prefix: id= / name= / class=. Or any CSS selector (#id, .class, select[name=role])" oninput="upd(${i},'selector',this.value)">`);
+        f2=fld('Option Value',`<input class="fi" value="${esc(a.value)}" placeholder="option value" oninput="upd(${i},'value',this.value)">`);
+        break;
+      case 'click':
+        f1=fld('Selector',`<input class="fi" value="${esc(a.selector)}" placeholder="button, a[href], …" oninput="upd(${i},'selector',this.value)">`);
+        f2=fld('Label',`<input class="fi" value="${esc(a.label)}" placeholder="step label" oninput="upd(${i},'label',this.value)">`);
+        break;
+      case 'scroll':
+        f1=fld('Scroll px',`<input class="fi" type="number" value="${a.duration}" oninput="upd(${i},'duration',this.value)">`);
+        f2=fld('Label',`<input class="fi" value="${esc(a.label)}" oninput="upd(${i},'label',this.value)">`);
+        break;
+      case 'sleep':
+        f1=fld('Wait ms',`<input class="fi" type="number" value="${a.duration}" oninput="upd(${i},'duration',this.value)">`);
+        f2=fld('Label',`<input class="fi" value="${esc(a.label)}" oninput="upd(${i},'label',this.value)">`);
+        break;
+      case 'navigate':
+        f1=fld('URL',`<input class="fi" value="${esc(a.value)}" placeholder="https://…" oninput="upd(${i},'value',this.value)">`);
+        f2=fld('Label',`<input class="fi" value="${esc(a.label)}" oninput="upd(${i},'label',this.value)">`);
+        break;
+    }
+    return `<div class="act-row">
+      <div class="act-num">#${i+1}</div>
+      <div>
+        <select class="fs" style="background:var(--bg);margin-bottom:4px" onchange="changeType(${i},this.value)">
+          ${['navigate','fill_text','select','scroll','click','sleep'].map(t=>`<option value="${t}"${t===a.type?' selected':''}>${t.replace('_',' ')}</option>`).join('')}
+        </select>
+        <div class="badge b-${a.type}">${ic[a.type]||'●'} ${a.type.replace('_',' ')}</div>
+      </div>
+      ${f1}${f2}
+      <button class="btn bs bd" style="align-self:center;margin-top:14px" onclick="removeAction(${i})">✕</button>
+    </div>`;
+  }).join('');
+  syncCount();
+}
+
+async function saveTestCase(){
+  const name=document.getElementById('tc-name').value.trim();
+  const url=document.getElementById('tc-url').value.trim();
+  if(!name){toast('Enter a test name','error');return false;}
+  if(!url) {toast('Enter a URL','error');return false;}
+  try{
+    if(editingId){
+      await api('PUT',`/api/tests/${editingId}`,{name,url,actions});
+      toast('Saved','success');
+    }else{
+      const c=await api('POST','/api/tests',{name,url,actions});
+      editingId=c.id;
+      document.getElementById('editing-id').value=editingId;
+      document.getElementById('run-btn').disabled=false;
+      document.getElementById('builder-title').textContent='Edit: '+name;
+      toast('Created','success');
+    }
+    await loadTests();
+    return true;
+  }catch(e){toast('Save failed: '+e.message,'error');return false;}
+}
+
+async function openRunModal(){
+  const ok=await saveTestCase();
+  if(ok&&editingId) startRun(editingId);
+}
+async function quickRun(id){
+  await loadTests();      // ensure tests[] is fresh
+  startRun(id);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIVE RUN — SSE streaming with visible URL input
+═══════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   MANUAL CONTROL — forward mouse / scroll / keyboard to the
+   session's own Chromium (POST /api/sessions/:id/input)
+═══════════════════════════════════════════════════════════ */
+let activeSession=null, controlOn=false, inputQ=[], inputBusy=false;
+
+function setControl(on){
+  controlOn=!!on && !!activeSession;
+  const img=document.getElementById('browser-frame');
+  const btn=document.getElementById('control-btn');
+  img.classList.toggle('ctl',controlOn);
+  btn.classList.toggle('on',controlOn);
+  btn.textContent=controlOn?'🖱 Release control':'🖱 Take control';
+  if(controlOn) img.focus();
+}
+function endSession(){
+  activeSession=null; inputQ=[];
+  setControl(false);
+  document.getElementById('control-btn').disabled=true;
+}
+document.getElementById('control-btn').addEventListener('click',()=>setControl(!controlOn));
+
+/* map a pointer position to 0..1 inside the (letterboxed) frame image */
+function frameXY(e){
+  const img=document.getElementById('browser-frame');
+  const nw=img.naturalWidth, nh=img.naturalHeight;
+  if(!nw||!nh) return null;
+  const r=img.getBoundingClientRect();
+  const sc=Math.min(r.width/nw, r.height/nh);
+  const w=nw*sc, h=nh*sc;
+  const x=(e.clientX-(r.left+(r.width-w)/2))/w;
+  const y=(e.clientY-(r.top+(r.height-h)/2))/h;
+  if(x<0||x>1||y<0||y>1) return null;
+  return {x,y};
+}
+
+/* events are sent in order, one request at a time; consecutive moves are coalesced */
+function sendInput(ev){
+  if(!controlOn||!activeSession) return;
+  const last=inputQ[inputQ.length-1];
+  if(ev.kind==='mouse'&&ev.action==='move'&&last&&last.kind==='mouse'&&last.action==='move') inputQ[inputQ.length-1]=ev;
+  else inputQ.push(ev);
+  pumpInput();
+}
+async function pumpInput(){
+  if(inputBusy) return;
+  inputBusy=true;
+  while(inputQ.length&&activeSession){
+    const batch=inputQ.splice(0,inputQ.length);
+    try{
+      await fetch(`/api/sessions/${activeSession}/input`,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch)
+      });
+    }catch{}
+  }
+  inputBusy=false;
+}
+
+(function bindManualControl(){
+  const img=document.getElementById('browser-frame');
+  const btnName=b=>b===2?'right':b===1?'middle':'left';
+
+  img.addEventListener('mousemove',e=>{
+    if(!controlOn) return;
+    const p=frameXY(e); if(p) sendInput({kind:'mouse',action:'move',x:p.x,y:p.y});
+  });
+  img.addEventListener('mousedown',e=>{
+    if(!controlOn) return;
+    e.preventDefault(); img.focus();
+    const p=frameXY(e); if(p) sendInput({kind:'mouse',action:'down',x:p.x,y:p.y,button:btnName(e.button),clicks:e.detail||1});
+  });
+  img.addEventListener('mouseup',e=>{
+    if(!controlOn) return;
+    e.preventDefault();
+    const p=frameXY(e)||{x:0,y:0};
+    sendInput({kind:'mouse',action:'up',x:p.x,y:p.y,button:btnName(e.button),clicks:e.detail||1});
+  });
+  img.addEventListener('contextmenu',e=>{ if(controlOn) e.preventDefault(); });
+  img.addEventListener('wheel',e=>{
+    if(!controlOn) return;
+    e.preventDefault();
+    const k=e.deltaMode===1?16:1;
+    sendInput({kind:'wheel',dx:e.deltaX*k,dy:e.deltaY*k});
+  },{passive:false});
+
+  const keyName=k=>k===' '?'Space':k;
+  img.addEventListener('keydown',e=>{
+    if(!controlOn||e.isComposing) return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v') return; /* let the paste event fire */
+    e.preventDefault();
+    sendInput({kind:'key',action:'down',key:keyName(e.key)});
+  });
+  img.addEventListener('keyup',e=>{
+    if(!controlOn||e.isComposing) return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v') return;
+    e.preventDefault();
+    sendInput({kind:'key',action:'up',key:keyName(e.key)});
+  });
+  document.addEventListener('paste',e=>{
+    if(!controlOn||document.activeElement!==img) return;
+    e.preventDefault();
+    const t=e.clipboardData&&e.clipboardData.getData('text');
+    if(t) sendInput({kind:'text',text:t});
+  });
+})();
+
+function startRun(id){
+  
+  const tc=tests.find(t=>t.id===id);
+  if(!tc){toast('Test not found','error');return;}
+
+  /* Every session runs its own headless Chromium; the live view is a stream
+     of JPEG frames ("frame" SSE events) drawn into the <img> below. */
+  const headless=true;
+  document.getElementById('browser-frame').removeAttribute('src');
+  endSession();
+  /* ── reset modal UI ── */
+  setUrlBar('idle', tc.url);
+  document.getElementById('url-spinner').className='url-spinner on';
+  document.getElementById('url-icon').className='url-icon';
+  document.getElementById('rm-title').textContent=tc.name;
+  document.getElementById('rm-sub').textContent='Live session';
+  document.getElementById('rm-console').innerHTML='';
+  document.getElementById('rm-prog-fill').style.width='0%';
+  document.getElementById('rm-prog-txt').textContent='Connecting…';
+  document.getElementById('rm-prog-pct').textContent='0 %';
+  document.getElementById('rm-pass').textContent='0';
+  document.getElementById('rm-fail').textContent='0';
+  document.getElementById('rm-dur').textContent='—';
+  document.getElementById('rm-badge').className='run-badge rb-run';
+  document.getElementById('rm-badge').textContent='Running';
+  document.getElementById('rm-view-btn').style.display='none';
+  document.getElementById('run-overlay').classList.add('open');
+
+  /* ── close any existing SSE ── */
+  if(activeSSE){activeSSE.close();activeSSE=null;}
+
+  let total=tc.actions?.length||0, done=0, pass=0, fail=0;
+  const stepIds={};
+
+
+  const API_BASE=window.location.origin;
+
+
+  const sse=new EventSource(
+    `${API_BASE}/api/tests/${id}/stream`
+  );
+  activeSSE=sse;
+
+  sse.onmessage=e=>{
+    let ev; try{ev=JSON.parse(e.data);}catch{return;}
+
+    switch(ev.type){
+
+      case 'start':{
+        total=ev.data.total_steps||total;
+        setUrlBar('loading', ev.data.url);
+        consoleLog('info','▶',`Starting — ${esc(ev.data.url)}`,
+          'Live session started',null);
+        break;
+      }
+
+      case 'session':{
+        activeSession=ev.data.session_id;
+        document.getElementById('control-btn').disabled=false;
+        break;
+      }
+
+      case 'frame':{
+        document.getElementById('browser-frame').src='data:image/jpeg;base64,'+ev.data.img;
+        break;
+      }
+
+      case 'step_start':{
+        const idx=ev.data.index;
+        const icons={scroll:'↕',fill_text:'✎',select:'▾',sleep:'◴',click:'⊙',navigate:'→'};
+        const ic=icons[ev.data.action_type]||'●';
+        const detail=[
+          ev.data.selector?`sel: ${ev.data.selector}`:'',
+          ev.data.value?`val: "${ev.data.value}"`:'',
+          ev.data.duration?(ev.data.action_type==='sleep'?`${ev.data.duration}ms`:`${ev.data.duration}px`):'',
+        ].filter(Boolean).join(' · ');
+        const elId='sl-'+idx;
+        consoleLog('running',ic+'<span class="cursor"></span>',
+          esc(ev.data.label||ev.data.action_type), detail, elId, idx+1);
+        stepIds[idx]=elId;
+        /* update URL bar if navigate action shows where we're going */
+        if(ev.data.action_type==='navigate'&&ev.data.value){
+          setUrlBar('loading', ev.data.value);
+        }
+        break;
+      }
+
+      case 'step_done':{
+        const idx=ev.data.index;
+        updateStep(stepIds[idx], ev.data.status, ev.data.message, ev.data.duration_ms);
+        done++;
+        if(ev.data.status==='pass') pass++;
+        else if(ev.data.status==='fail') fail++;
+        document.getElementById('rm-pass').textContent=pass;
+        document.getElementById('rm-fail').textContent=fail;
+        const pct=total?Math.round(done/total*100):0;
+        document.getElementById('rm-prog-fill').style.width=pct+'%';
+        document.getElementById('rm-prog-txt').textContent=`Step ${done} / ${total}`;
+        document.getElementById('rm-prog-pct').textContent=pct+' %';
+        document.getElementById('rm-sub').textContent=`${done}/${total} steps`;
+        break;
+      }
+
+      case 'done':{
+        const passed=ev.data.status==='passed';
+        const dur=ev.data.total_ms>=1000?(ev.data.total_ms/1000).toFixed(1)+'s':ev.data.total_ms+'ms';
+        document.getElementById('rm-dur').textContent=dur;
+        document.getElementById('rm-prog-fill').style.width='100%';
+        document.getElementById('rm-prog-txt').textContent='Complete';
+        document.getElementById('rm-prog-pct').textContent='100 %';
+        document.getElementById('url-spinner').className='url-spinner';
+        setUrlBar(passed?'ok':'err');
+        document.getElementById('url-icon').className='url-icon on';
+        document.getElementById('url-icon').textContent=passed?'✓':'✗';
+        document.getElementById('rm-badge').className='run-badge '+(passed?'rb-ok':'rb-err');
+        document.getElementById('rm-badge').textContent=passed?'Passed':'Failed';
+        document.getElementById('rm-view-btn').style.display='';
+        consoleLog(passed?'pass':'fail', passed?'✓':'✗',
+          passed?'All steps passed':'Some steps failed',
+          `${ev.data.pass_count} passed · ${ev.data.fail_count} failed · ${dur}`,null);
+        sse.close(); activeSSE=null;
+        endSession();
+        toast(`${passed?'✓ Passed':'✗ Failed'} in ${dur}`, passed?'success':'error');
+        loadResults();
+        break;
+      }
+
+      case 'error':{
+        const msg=ev.data?.message||'Unknown error';
+        consoleLog('fail','✗','Error: '+esc(msg),'',null);
+        setUrlBar('err');
+        document.getElementById('url-spinner').className='url-spinner';
+        document.getElementById('rm-badge').className='run-badge rb-err';
+        document.getElementById('rm-badge').textContent='Error';
+        endSession();
+        sse.close(); activeSSE=null;
+        break;
+      }
+    }
+  };
+
+  sse.onerror=()=>{
+    if(sse.readyState===EventSource.CLOSED) return;
+    endSession();
+    consoleLog('fail','✗','Connection lost','',null);
+    setUrlBar('err');
+    document.getElementById('url-spinner').className='url-spinner';
+    sse.close(); activeSSE=null;
+  };
+}
+
+/* update the URL address bar appearance */
+function setUrlBar(state, url){
+  const bar=document.getElementById('url-bar');
+  bar.className='url-bar '+state;
+  if(url!==undefined) bar.value=url;
+}
+
+/* append a line to the console */
+function consoleLog(status, icon, label, msg, elId, num){
+  const con=document.getElementById('rm-console');
+  const d=document.createElement('div');
+  d.className=`step-line ${status}`;
+  if(elId) d.id=elId;
+  d.innerHTML=`
+    <div class="sl-num">${num!=null?num:''}</div>
+    <div class="sl-ic">${icon}</div>
+    <div class="sl-body">
+      <div class="sl-lbl">${label}</div>
+      ${msg?`<div class="sl-msg">${msg}</div>`:''}
+    </div>
+    <div class="sl-dur" id="${elId?elId+'-dur':'x'}"></div>`;
+  con.appendChild(d);
+  con.scrollTop=con.scrollHeight;
+}
+
+/* update an existing step line once result arrives */
+function updateStep(elId, status, msg, durMs){
+  const el=document.getElementById(elId); if(!el) return;
+  el.className=`step-line ${status==='pass'?'pass':status==='fail'?'fail':'skip'}`;
+  const ic=el.querySelector('.sl-ic');
+  ic.innerHTML=status==='pass'?'✓':status==='fail'?'✗':'○';
+  const body=el.querySelector('.sl-body');
+  let msgEl=body.querySelector('.sl-msg');
+  if(!msgEl){msgEl=document.createElement('div');msgEl.className='sl-msg';body.appendChild(msgEl);}
+  msgEl.textContent=msg;
+  const durEl=document.getElementById(elId+'-dur');
+  if(durEl&&durMs!=null) durEl.textContent=durMs+'ms';
+}
+
+function closeRunModal(){
+  endSession();
+  document.getElementById('run-overlay').classList.remove('open');
+  document.getElementById('browser-frame').removeAttribute('src');
+  if(activeSSE){activeSSE.close();activeSSE=null;}
+}
+/* click backdrop to close */
+document.getElementById('run-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('run-overlay')) closeRunModal();
+});
+
+/* ── results tab ── */
+async function loadResults(){
+  const el=document.getElementById('results-list');
+  try{
+    const rs=await api('GET','/api/results')||[];
+    rs.sort((a,b)=>new Date(b.started_at)-new Date(a.started_at));
+    const tot=rs.length, pass=rs.filter(r=>r.status==='passed').length, fail=rs.filter(r=>r.status==='failed').length;
+    document.getElementById('s-total').textContent=tot;
+    document.getElementById('s-pass').textContent=pass;
+    document.getElementById('s-fail').textContent=fail;
+    document.getElementById('s-rate').textContent=tot?Math.round(pass/tot*100)+'%':'—';
+    if(!rs.length){el.innerHTML='<div class="empty"><div class="empty-icon">📊</div>No results yet</div>';return;}
+    el.innerHTML=rs.map(r=>{
+      const dur=r.total_ms>=1000?(r.total_ms/1000).toFixed(1)+'s':r.total_ms+'ms';
+      const date=new Date(r.started_at).toLocaleString();
+      const prate=r.steps?.length?Math.round(r.pass_count/r.steps.length*100):0;
+      const steps=(r.steps||[]).map(s=>`
+        <div class="rs ${s.status}">
+          <span>${s.status==='pass'?'✓':s.status==='fail'?'✗':'○'}</span>
+          <span class="rs-lbl">${esc(s.label||s.action_type)}</span>
+          <span class="rs-msg">${esc(s.message)}</span>
+          <span class="rs-dur">${s.duration_ms}ms</span>
+        </div>`).join('');
+      const mode=r.headless?'🔲 Background':'👁 Visible';
+      return `
+        <div class="res-item">
+          <div class="res-hdr" onclick="toggleRes('${r.id}')">
+            <div class="res-dot ${r.status}"></div>
+            <div class="res-name">${esc(r.test_name)}</div>
+            <span class="tag tag-${r.status==='passed'?'pass':'fail'}">${r.status}</span>
+            <div class="res-meta">
+              <span>⏱ ${dur}</span>
+              <span>✓${r.pass_count} ✗${r.fail_count}</span>
+              <span style="color:var(--muted)">${mode}</span>
+              <span>${date}</span>
+            </div>
+            <button class="btn bs bd" style="margin-left:6px" onclick="event.stopPropagation();delResult('${r.id}')">✕</button>
+          </div>
+          <div class="prog"><div class="prog-fill" style="width:${prate}%;height:3px;background:${r.status==='passed'?'var(--green)':'var(--red)'}"></div></div>
+          <div class="res-steps" id="rs-${r.id}">${steps}</div>
+        </div>`;
+    }).join('');
+  }catch{el.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>Failed to load</div>';}
+}
+function toggleRes(id){document.getElementById('rs-'+id).classList.toggle('open');}
+async function delResult(id){
+  try{await api('DELETE',`/api/results/${id}`);toast('Deleted','success');loadResults();}
+  catch{toast('Delete failed','error');}
+}
+
+/* ── utils ── */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ── init ── */
+loadTests();
+</script>
+</body>
+</html>

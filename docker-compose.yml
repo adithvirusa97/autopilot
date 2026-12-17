@@ -1,0 +1,99 @@
+# Safe-by-default compose file for running AutoPilot behind a Cloudflare Tunnel.
+#   - the backend is NOT published to the host (only the frontend can reach it)
+#   - the frontend listens on 127.0.0.1 only; cloudflared connects to it over the
+#     compose network, so nothing is exposed except through Cloudflare
+#   - browsers may only visit public internet addresses
+#
+# Local development: copy .env.example to .env and set
+#   ALLOW_PRIVATE_TARGETS=true   (lets tests reach localhost / host.docker.internal)
+#   ENABLE_MANUAL_CONTROL=true
+# Public tunnel:  docker compose --profile public up -d --build
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: autopilot-backend
+    restart: unless-stopped
+    expose:
+      - "8030"
+    environment:
+      - MAX_SESSIONS=${MAX_SESSIONS:-3}
+      - MAX_RUN_SECONDS=${MAX_RUN_SECONDS:-300}
+      - MAX_ACTIONS=${MAX_ACTIONS:-50}
+      - ALLOW_PRIVATE_TARGETS=${ALLOW_PRIVATE_TARGETS:-false}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
+      - ENABLE_MANUAL_CONTROL=${ENABLE_MANUAL_CONTROL:-false}
+      - SCREENCAST_FPS=${SCREENCAST_FPS:-8}
+      - SCREENCAST_QUALITY=${SCREENCAST_QUALITY:-50}
+    # Chromium needs a larger /dev/shm than Docker's 64MB default
+    shm_size: "1gb"
+    # Cap resources so concurrent sessions can't starve the host
+    mem_limit: 4g
+    cpus: 2
+    pids_limit: 512
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Only used when ALLOW_PRIVATE_TARGETS=true (local development)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - autopilot-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8030/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: autopilot-frontend
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - BACKEND_URL=http://backend:8030
+      - RUNS_PER_MINUTE=${RUNS_PER_MINUTE:-6}
+      - MAX_CONCURRENT_RUNS_PER_IP=${MAX_CONCURRENT_RUNS_PER_IP:-1}
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:3000:3000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - autopilot-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Cloudflare Tunnel connector. Enable with:  docker compose --profile public up -d
+  # In the Cloudflare dashboard, point the tunnel's public hostname at
+  #   http://frontend:3000
+  cloudflared:
+    image: cloudflare/cloudflared:latest   # pin to a specific version in production
+    container_name: autopilot-cloudflared
+    profiles: ["public"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    networks:
+      - autopilot-net
+    depends_on:
+      - frontend
+
+networks:
+  autopilot-net:
+    driver: bridge
